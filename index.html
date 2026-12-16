@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Queues and Circular Queues - Elkhan Hamidov</title>
+<link rel="stylesheet" href="https://pyscript.net/releases/2024.11.1/core.css">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="https://pyscript.net/releases/2024.11.1/core.js"></script>
+<script src="script.js" defer></script>
+</head>
+<body>
+
+<div class="app" id="app">
+<main class="stage" id="stage">
+<noscript><p class="card">This presentation needs JavaScript. Please enable it.</p></noscript>
+
+<!-- ============ TITLE ============ -->
+<section class="slide title-slide" id="s-title" data-label="Title" aria-label="Title slide">
+  <p class="kicker">Data Structures and Algorithms &middot; Research project No. 11</p>
+  <h1>Queues and Circular Queues</h1>
+  <p class="sub">FIFO &middot; why <code>list.pop(0)</code> is slow &middot; <code>collections.deque</code> &middot; the circular buffer</p>
+  <dl class="meta">
+    <div><dt>Student</dt><dd>Elkhan Hamidov</dd></div>
+    <div><dt>Course</dt><dd>Data Structures and Algorithms</dd></div>
+  </dl>
+  <button type="button" class="btn primary big" data-next>Start &rarr;</button>
+</section>
+
+<!-- ============ AGENDA ============ -->
+<section class="slide" id="s-agenda" data-label="Agenda">
+  <h2>Agenda</h2>
+  <p class="lead">Click a part to jump to it.</p>
+  <ol class="toc">
+    <li><button type="button" class="toc-btn" data-goto="s-problem"><b>1</b> The problem</button></li>
+    <li><button type="button" class="toc-btn" data-goto="s-how1"><b>2</b> How it works</button></li>
+    <li><button type="button" class="toc-btn" data-goto="s-steps"><b>3</b> Step-by-step example</button></li>
+    <li><button type="button" class="toc-btn" data-goto="s-sim"><b>4</b> Interactive simulation</button></li>
+    <li><button type="button" class="toc-btn" data-goto="s-code"><b>5</b> Python code</button></li>
+    <li><button type="button" class="toc-btn" data-goto="s-complexity"><b>6</b> Complexity</button></li>
+    <li><button type="button" class="toc-btn" data-goto="s-compare"><b>7</b> Comparison and real-world use</button></li>
+    <li><button type="button" class="toc-btn" data-goto="s-quiz"><b>8</b> Self-check quiz and sources</button></li>
+  </ol>
+</section>
+
+<!-- ============ 1. PROBLEM ============ -->
+<section class="slide" id="s-problem" data-label="1. The problem">
+  <p class="part">Part 1 of 8</p>
+  <h2>The problem: who goes first?</h2>
+  <div class="two">
+    <div>
+      <p class="lead"><b>Everyday example:</b> a cinema ticket line. People arrive faster than one ticket window can serve them, so they wait.</p>
+      <p>Everybody accepts one fair rule: <b>the person who arrived first is served first.</b></p>
+      <p>Computers face the same problem: print jobs, network packets and key presses all arrive in a stream and must be handled <b>in arrival order</b>.</p>
+      <div class="callout"><b>FIFO</b> = <b>F</b>irst <b>I</b>n, <b>F</b>irst <b>O</b>ut. A <em>queue</em> is the data structure that stores items this way <sup class="cite">[1]</sup>.</div>
+    </div>
+    <div class="card">
+      <h3>The ticket line</h3>
+      <div class="people" aria-label="Four people in a line; Ana is at the front">
+        <span class="win">Window</span>
+        <span class="arrow">&larr;</span>
+        <span class="chip front"><b>Ana</b><small>front</small></span>
+        <span class="chip"><b>Bek</b></span>
+        <span class="chip"><b>Cem</b></span>
+        <span class="chip back"><b>Dina</b><small>back</small></span>
+        <span class="arrow">&larr; new people join here</span>
+      </div>
+      <p class="small">We need a structure that adds at one end, removes at the other end, and does both <b>fast</b>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2a. HOW IT WORKS: IDEA ============ -->
+<section class="slide" id="s-how1" data-label="2a. The queue idea">
+  <p class="part">Part 2 of 8 &middot; How it works (1/3)</p>
+  <h2>The idea and its operations</h2>
+  <svg class="diagram" viewBox="0 0 560 150" role="img" aria-label="A queue holding A, B, C, D. Items leave at the front on the left and join at the back on the right.">
+    <defs><marker id="arr1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+    <g class="d-text" text-anchor="middle">
+      <rect x="110" y="45" width="70" height="50" rx="8" class="d-box"/><text x="145" y="77" font-size="22" font-weight="700">A</text>
+      <rect x="190" y="45" width="70" height="50" rx="8" class="d-box"/><text x="225" y="77" font-size="22" font-weight="700">B</text>
+      <rect x="270" y="45" width="70" height="50" rx="8" class="d-box"/><text x="305" y="77" font-size="22" font-weight="700">C</text>
+      <rect x="350" y="45" width="70" height="50" rx="8" class="d-box"/><text x="385" y="77" font-size="22" font-weight="700">D</text>
+      <text x="145" y="125" font-size="14" class="d-label">FRONT</text>
+      <text x="385" y="125" font-size="14" class="d-label">BACK</text>
+      <text x="62" y="48" font-size="14">dequeue</text>
+      <text x="495" y="48" font-size="14">enqueue</text>
+    </g>
+    <line x1="105" y1="70" x2="35" y2="70" class="d-line" marker-end="url(#arr1)"/>
+    <line x1="530" y1="70" x2="428" y2="70" class="d-line" marker-end="url(#arr1)"/>
+  </svg>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Operation</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><code>enqueue(x)</code></td><td>Add <code>x</code> at the <b>back</b></td></tr>
+        <tr><td><code>dequeue()</code></td><td>Remove and return the <b>front</b> item</td></tr>
+        <tr><td><code>peek()</code></td><td>Look at the front item, do not remove it</td></tr>
+        <tr><td><code>is_empty()</code></td><td>True when there are no items</td></tr>
+        <tr><td><code>size()</code></td><td>How many items are stored</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small">Sources: <sup class="cite">[1]</sup> <sup class="cite">[2]</sup></p>
+</section>
+
+<!-- ============ 2b. HOW IT WORKS: SLOW LIST ============ -->
+<section class="slide" id="s-how2" data-label="2b. Slow list vs deque">
+  <p class="part">Part 2 of 8 &middot; How it works (2/3)</p>
+  <h2>Why <code>list.pop(0)</code> is slow, and how <code>deque</code> fixes it</h2>
+  <div class="two">
+    <div>
+      <svg class="diagram" viewBox="0 0 470 200" role="img" aria-label="A list A B C D E. After pop(0) removes A, the items B, C, D, E each move one place to the left.">
+        <defs><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+        <g class="d-text" text-anchor="middle" font-size="20" font-weight="700">
+          <rect x="30" y="15" width="50" height="40" rx="6" class="d-box gone"/><text x="55" y="42">A</text>
+          <rect x="90" y="15" width="50" height="40" rx="6" class="d-box"/><text x="115" y="42">B</text>
+          <rect x="150" y="15" width="50" height="40" rx="6" class="d-box"/><text x="175" y="42">C</text>
+          <rect x="210" y="15" width="50" height="40" rx="6" class="d-box"/><text x="235" y="42">D</text>
+          <rect x="270" y="15" width="50" height="40" rx="6" class="d-box"/><text x="295" y="42">E</text>
+          <rect x="30" y="125" width="50" height="40" rx="6" class="d-box"/><text x="55" y="152">B</text>
+          <rect x="90" y="125" width="50" height="40" rx="6" class="d-box"/><text x="115" y="152">C</text>
+          <rect x="150" y="125" width="50" height="40" rx="6" class="d-box"/><text x="175" y="152">D</text>
+          <rect x="210" y="125" width="50" height="40" rx="6" class="d-box"/><text x="235" y="152">E</text>
+          <rect x="270" y="125" width="50" height="40" rx="6" class="d-box ghost"/>
+        </g>
+        <g class="d-text" font-size="14">
+          <text x="335" y="40">before</text>
+          <text x="335" y="150">after pop(0)</text>
+          <text x="235" y="190" text-anchor="middle">4 items had to move</text>
+        </g>
+        <line x1="115" y1="58" x2="57" y2="122" class="d-line" marker-end="url(#arr2)"/>
+        <line x1="175" y1="58" x2="117" y2="122" class="d-line" marker-end="url(#arr2)"/>
+        <line x1="235" y1="58" x2="177" y2="122" class="d-line" marker-end="url(#arr2)"/>
+        <line x1="295" y1="58" x2="237" y2="122" class="d-line" marker-end="url(#arr2)"/>
+      </svg>
+      <p><b>List queue:</b> removing the first item shifts all the other <i>n &minus; 1</i> items one place left &rarr; <b>O(n)</b> per dequeue <sup class="cite">[2]</sup>.</p>
+    </div>
+    <div class="card">
+      <h3><code>collections.deque</code></h3>
+      <ul>
+        <li>"Double-ended queue": fast adds and removes at <b>both</b> ends, <b>O(1)</b> <sup class="cite">[3]</sup>.</li>
+        <li>In CPython it is a doubly linked list of small blocks, so removing at the left end just moves an index. Nothing shifts.</li>
+        <li><code>popleft()</code> is the fast dequeue.</li>
+        <li>Weak spot: reading the <i>middle</i> (<code>d[k]</code>) is slower than in a list <sup class="cite">[3]</sup>.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2c. HOW IT WORKS: CIRCULAR ============ -->
+<section class="slide" id="s-how3" data-label="2c. Circular buffer">
+  <p class="part">Part 2 of 8 &middot; How it works (3/3)</p>
+  <h2>The circular queue (ring buffer)</h2>
+  <div class="two">
+    <div class="card center">
+      <svg id="static-ring" class="ring" viewBox="0 0 480 420" role="img" aria-label="Circular array with 6 slots. Head is at slot 4, tail at slot 2. Items A and B are in slots 4 and 5, C and D wrapped around into slots 0 and 1."></svg>
+      <p class="small"><b>H</b> = head (front item), <b>T</b> = tail (next free slot). Here the items wrapped around the end of the array.</p>
+    </div>
+    <div>
+      <p>The queue lives in a <b>fixed-size array</b>. Instead of shifting items, we move two pointers:</p>
+      <pre class="formula">enqueue: data[tail] = x
+         tail = (tail + 1) % capacity
+
+dequeue: x = data[head]
+         head = (head + 1) % capacity</pre>
+      <p><b>Modulo wraps the index:</b> with capacity 5, <code>(4 + 1) % 5 = 0</code>, so after the last slot we continue at slot 0.</p>
+      <p>Slots freed by <code>dequeue</code> are <b>reused</b> by later <code>enqueue</code> calls, and nothing is ever shifted &rarr; <b>O(1)</b> <sup class="cite">[1]</sup>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. STEP BY STEP ============ -->
+<section class="slide" id="s-steps" data-label="3. Step-by-step example">
+  <p class="part">Part 3 of 8</p>
+  <h2>Step-by-step example</h2>
+  <p class="lead">Circular queue, capacity 5, seven tickets <b>A&ndash;G</b>. Step through every operation.</p>
+  <div class="card" id="stepper">
+    <div class="step-head"><strong id="step-title"></strong><span id="step-op" class="pill"></span></div>
+    <div id="step-cells" class="cells" role="group" aria-label="Array state after this step"></div>
+    <div class="vars">
+      <span>head = <b id="v-head">0</b></span>
+      <span>tail = <b id="v-tail">0</b></span>
+      <span>size = <b id="v-size">0</b></span>
+      <span>state: <b id="v-state">empty</b></span>
+    </div>
+    <p id="step-note" class="note" aria-live="polite"></p>
+    <div class="btn-row">
+      <button type="button" id="step-prev" class="btn">&#9664; Previous step</button>
+      <button type="button" id="step-next" class="btn primary">Next step &#9654;</button>
+      <button type="button" id="step-reset" class="btn ghost">Restart</button>
+    </div>
+  </div>
+  <div class="callout"><b>My choice: a size counter.</b> When <code>head == tail</code> the queue could be empty <i>or</i> full. The counter settles it: <code>size == 0</code> &rarr; empty, <code>size == capacity</code> &rarr; full. The other option (leaving one slot always empty) works too but wastes a slot; the counter uses all of them.</div>
+  <details class="card">
+    <summary>Show the full trace table</summary>
+    <div class="table-wrap">
+      <table class="table" id="trace">
+        <thead><tr><th>Step</th><th>Operation</th><th>Array (slots 0-4)</th><th>head</th><th>tail</th><th>size</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </details>
+</section>
+
+<!-- ============ 4. INTERACTIVE ============ -->
+<section class="slide" id="s-sim" data-label="4. Interactive simulation">
+  <p class="part">Part 4 of 8</p>
+  <h2>Ticket-queue simulation</h2>
+  <div class="controls">
+    <label>Capacity
+      <select id="sim-cap" aria-label="Queue capacity">
+        <option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option>
+      </select>
+    </label>
+    <label>Ticket or name
+      <input id="sim-input" type="text" maxlength="8" placeholder="auto: #101" autocomplete="off">
+    </label>
+    <button type="button" id="sim-enq" class="btn primary">Enqueue</button>
+    <button type="button" id="sim-deq" class="btn">Dequeue</button>
+    <button type="button" id="sim-reset" class="btn ghost">Reset</button>
+  </div>
+  <p id="sim-msg" class="msg" role="status" aria-live="polite">Queue is empty. Press Enqueue to add the first ticket.</p>
+  <div class="two">
+    <div class="card">
+      <h3>View A: the line</h3>
+      <div id="sim-line" class="line" aria-label="The queue as a line"></div>
+      <p class="serving">Now serving: <strong id="sim-serving">&mdash;</strong></p>
+    </div>
+    <div class="card center">
+      <h3>View B: circular array</h3>
+      <svg id="sim-ring" class="ring" viewBox="0 0 480 420" role="img" aria-label="Circular array view"></svg>
+      <p class="small"><b>H</b> = head (next to leave), <b>T</b> = tail (next free slot)</p>
+    </div>
+  </div>
+  <div class="stats">
+    <div><span>size</span><b id="st-size">0</b></div>
+    <div><span>head</span><b id="st-head">0</b></div>
+    <div><span>tail</span><b id="st-tail">0</b></div>
+    <div><span>state</span><b id="st-state">empty</b></div>
+  </div>
+  <div class="card">
+    <h3>Operation log</h3>
+    <ol id="sim-log" class="log"></ol>
+  </div>
+  <div class="card">
+    <h3>Speed test: <code>list.pop(0)</code> vs <code>deque.popleft()</code></h3>
+    <p class="small">Runs real Python in your browser (PyScript). <b>Results vary by machine, browser and run.</b> Look at the pattern, not the exact numbers.</p>
+    <div class="btn-row">
+      <label>Items
+        <select id="speed-n" aria-label="Number of items">
+          <option value="5000">5,000</option>
+          <option value="20000" selected>20,000</option>
+          <option value="50000">50,000</option>
+        </select>
+      </label>
+      <button type="button" id="speed-run" class="btn primary">Run speed test</button>
+      <span class="pill" id="py-status-2">Python: loading&hellip;</span>
+    </div>
+    <div id="speed-out" class="bars" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ============ 5. PYTHON CODE ============ -->
+<section class="slide" id="s-code" data-label="5. Python code">
+  <p class="part">Part 5 of 8</p>
+  <h2>Python code: <code>queues.py</code></h2>
+  <p class="lead">Three queues with the same interface: <code>ListQueue</code>, <code>DequeQueue</code>, <code>CircularQueue</code>.</p>
+  <pre class="code" id="code" tabindex="0" aria-label="Python source code of queues.py"><code id="code-src">"""
+queues.py - Queues and Circular Queues (DSA research project No. 11)
+Author: Elkhan Hamidov
+
+Three FIFO (first in, first out) queues with the same interface:
+    enqueue(item)  add an item at the back
+    dequeue()      remove and return the item at the front
+    peek()         look at the front item without removing it
+    is_empty()     True if there are no items
+    size()         number of items
+
+1. ListQueue     - naive: a Python list, dequeue uses list.pop(0)      -&gt; O(n)
+2. DequeQueue    - collections.deque, dequeue uses popleft()           -&gt; O(1)
+3. CircularQueue - fixed-size array + head/tail + modulo wrap-around   -&gt; O(1)
+"""
+
+from collections import deque
+import json
+import time
+
+
+class ListQueue:
+    """Naive queue built on a Python list."""
+
+    def __init__(self):
+        self._items = []
+
+    def enqueue(self, item):
+        # append() adds at the end of the list: amortised O(1)
+        self._items.append(item)
+
+    def dequeue(self):
+        if not self._items:
+            raise IndexError("queue is empty")
+        # pop(0) removes the FIRST item, then Python must shift ALL the
+        # remaining items one place to the left. That is O(n).
+        return self._items.pop(0)
+
+    def peek(self):
+        if not self._items:
+            raise IndexError("queue is empty")
+        return self._items[0]
+
+    def is_empty(self):
+        return len(self._items) == 0
+
+    def size(self):
+        return len(self._items)
+
+
+class DequeQueue:
+    """Queue built on collections.deque (double-ended queue)."""
+
+    def __init__(self):
+        self._items = deque()
+
+    def enqueue(self, item):
+        self._items.append(item)       # O(1) at the right end
+
+    def dequeue(self):
+        if not self._items:
+            raise IndexError("queue is empty")
+        # popleft() works on the left end without shifting anything: O(1)
+        return self._items.popleft()
+
+    def peek(self):
+        if not self._items:
+            raise IndexError("queue is empty")
+        return self._items[0]
+
+    def is_empty(self):
+        return len(self._items) == 0
+
+    def size(self):
+        return len(self._items)
+
+
+class CircularQueue:
+    """Fixed-capacity queue stored in an array that wraps around.
+
+    head = index of the FRONT item (the next one to dequeue)
+    tail = index of the next FREE slot (where the next enqueue goes)
+    size = how many items are stored right now
+
+    We keep a size counter. When head == tail the queue could be empty OR
+    full, and the counter tells us which: size == 0 -&gt; empty,
+    size == capacity -&gt; full. This uses every slot of the array.
+    """
+
+    def __init__(self, capacity):
+        if capacity &lt; 1:
+            raise ValueError("capacity must be at least 1")
+        self._data = [None] * capacity   # the fixed-size array
+        self._capacity = capacity
+        self._head = 0
+        self._tail = 0
+        self._size = 0
+
+    def enqueue(self, item):
+        if self._size == self._capacity:
+            raise OverflowError(f"queue is full (capacity {self._capacity})")
+        self._data[self._tail] = item                    # write at the tail
+        self._tail = (self._tail + 1) % self._capacity   # move tail, wrap to 0
+        self._size += 1
+
+    def dequeue(self):
+        if self._size == 0:
+            raise IndexError("queue is empty")
+        item = self._data[self._head]                    # read at the head
+        self._data[self._head] = None                    # free the slot
+        self._head = (self._head + 1) % self._capacity   # move head, wrap to 0
+        self._size -= 1
+        return item
+
+    def peek(self):
+        if self._size == 0:
+            raise IndexError("queue is empty")
+        return self._data[self._head]
+
+    def is_empty(self):
+        return self._size == 0
+
+    def is_full(self):
+        return self._size == self._capacity
+
+    def size(self):
+        return self._size
+
+    def __str__(self):
+        return (f"data={self._data} head={self._head} "
+                f"tail={self._tail} size={self._size}")
+
+
+def demo():
+    """Small demonstration with sample input and output."""
+    # 1) Same behaviour, different speed: both give the oldest item first.
+    list_q, deque_q = ListQueue(), DequeQueue()
+    for ticket in (1, 2, 3):
+        list_q.enqueue(ticket)
+        deque_q.enqueue(ticket)
+    print("ListQueue dequeue:", list_q.dequeue(),
+          "| DequeQueue dequeue:", deque_q.dequeue())
+
+    # 2) Circular queue with capacity 5: fill it up.
+    q = CircularQueue(5)
+    for name in ["A", "B", "C", "D", "E"]:
+        q.enqueue(name)
+    print("Full queue:", q)
+
+    # 3) Overflow: no free slot left.
+    try:
+        q.enqueue("F")
+    except OverflowError as err:
+        print("Overflow:", err)
+
+    # 4) Free two slots at the front, then add two more: tail wraps to 0.
+    print("Dequeue:", q.dequeue())
+    print("Dequeue:", q.dequeue())
+    q.enqueue("F")
+    q.enqueue("G")
+    print("After F, G:", q)
+    print("Front:", q.peek())
+
+    # 5) Empty the queue: items leave in arrival order (FIFO).
+    order = []
+    while not q.is_empty():
+        order.append(q.dequeue())
+    print("Drained in order:", order)
+
+    # 6) Underflow: nothing left to remove.
+    try:
+        q.dequeue()
+    except IndexError as err:
+        print("Underflow:", err)
+
+
+def speed_test(n=20000):
+    """Time n dequeues on ListQueue and DequeQueue. Returns a JSON string
+    with the times in seconds (used by the speed-test bars on the page)."""
+    list_q, deque_q = ListQueue(), DequeQueue()
+    for i in range(n):
+        list_q.enqueue(i)
+        deque_q.enqueue(i)
+
+    start = time.perf_counter()
+    for _ in range(n):
+        list_q.dequeue()
+    list_time = time.perf_counter() - start
+
+    start = time.perf_counter()
+    for _ in range(n):
+        deque_q.dequeue()
+    deque_time = time.perf_counter() - start
+
+    return json.dumps({"n": n, "list": list_time, "deque": deque_time})
+
+
+if __name__ == "__main__":
+    demo()</code></pre>
+  <div class="btn-row">
+    <button type="button" id="py-run" class="btn primary">&#9654; Run demo</button>
+    <button type="button" id="py-static" class="btn ghost">Show static sample output</button>
+    <span class="pill" id="py-status">Python: loading&hellip;</span>
+  </div>
+  <p id="py-out-cap" class="small"><b>Sample output</b> (static text)</p>
+  <pre class="out" id="py-out" aria-live="polite">ListQueue dequeue: 1 | DequeQueue dequeue: 1
+Full queue: data=['A', 'B', 'C', 'D', 'E'] head=0 tail=0 size=5
+Overflow: queue is full (capacity 5)
+Dequeue: A
+Dequeue: B
+After F, G: data=['F', 'G', 'C', 'D', 'E'] head=2 tail=2 size=5
+Front: C
+Drained in order: ['C', 'D', 'E', 'F', 'G']
+Underflow: queue is empty</pre>
+</section>
+
+<!-- ============ 6. COMPLEXITY ============ -->
+<section class="slide" id="s-complexity" data-label="6. Complexity">
+  <p class="part">Part 6 of 8</p>
+  <h2>Complexity (Big-O)</h2>
+  <div class="table-wrap">
+    <table class="table compact">
+      <thead><tr><th>Structure</th><th>Operation</th><th>Best</th><th>Average</th><th>Worst</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td rowspan="2">ListQueue</td><td>enqueue (<code>append</code>)</td><td>O(1)</td><td>O(1)</td><td>O(n)</td><td>Amortised O(1); a rare resize copies the whole list.</td></tr>
+        <tr><td>dequeue (<code>pop(0)</code>)</td><td>O(n)</td><td>O(n)</td><td>O(n)</td><td>Always shifts the other n&minus;1 items left.</td></tr>
+        <tr><td rowspan="2">DequeQueue</td><td>enqueue (<code>append</code>)</td><td>O(1)</td><td>O(1)</td><td>O(1)</td><td>Adds at a block end; new block only now and then, still constant.</td></tr>
+        <tr><td>dequeue (<code>popleft</code>)</td><td>O(1)</td><td>O(1)</td><td>O(1)</td><td>Moves a left index; nothing shifts.</td></tr>
+        <tr><td rowspan="2">CircularQueue</td><td>enqueue</td><td>O(1)</td><td>O(1)</td><td>O(1)</td><td>One write + <code>(tail+1) % cap</code>.</td></tr>
+        <tr><td>dequeue</td><td>O(1)</td><td>O(1)</td><td>O(1)</td><td>One read + <code>(head+1) % cap</code>.</td></tr>
+        <tr><td>All three</td><td>peek, is_empty, size</td><td>O(1)</td><td>O(1)</td><td>O(1)</td><td>Look at one position or a length/size counter.</td></tr>
+        <tr><td>ListQueue, DequeQueue</td><td>space</td><td colspan="3">O(n)</td><td>Grows with the n items stored.</td></tr>
+        <tr><td>CircularQueue</td><td>space</td><td colspan="3">O(k)</td><td>Fixed array of capacity k, whether full or not.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small">Time for n dequeues in total: ListQueue ~ O(n&sup2;), the other two O(n). The speed test in Part 4 shows this gap. <sup class="cite">[2]</sup> <sup class="cite">[4]</sup></p>
+</section>
+
+<!-- ============ 7a. COMPARISON ============ -->
+<section class="slide" id="s-compare" data-label="7a. Comparison">
+  <p class="part">Part 7 of 8 &middot; Comparison</p>
+  <h2>Queue vs. other structures</h2>
+  <div class="table-wrap">
+    <table class="table compact">
+      <thead><tr><th>Structure</th><th>Removal order</th><th>Add / remove</th><th>Choose it when&hellip;</th></tr></thead>
+      <tbody>
+        <tr><td><b>Queue</b> (deque or circular)</td><td>FIFO: oldest first</td><td>O(1) / O(1)</td><td>Fairness, buffering, breadth-first search</td></tr>
+        <tr><td><b>Stack</b></td><td>LIFO: newest first</td><td>O(1) / O(1)</td><td>Undo, backtracking, depth-first search</td></tr>
+        <tr><td><b>Priority queue</b> (<code>heapq</code>)</td><td>Smallest priority value first</td><td>O(log n) / O(log n)</td><td>Urgent items must jump the line</td></tr>
+        <tr><td><b>Linked-list queue</b></td><td>FIFO</td><td>O(1) / O(1)</td><td>No size limit; costs an extra pointer per item</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="two">
+    <div class="card"><h3>Circular array vs linked list</h3><p class="small">The circular array has a fixed capacity but stores items compactly. A linked list grows freely but needs a node and pointer for every item.</p></div>
+    <div class="card"><h3>Circular array vs <code>deque</code></h3><p class="small">A circular queue never grows, which is useful for buffers with a known limit. <code>deque</code> grows as needed and is the best everyday choice in Python <sup class="cite">[3]</sup>.</p></div>
+  </div>
+</section>
+
+<!-- ============ 7b. REAL WORLD ============ -->
+<section class="slide" id="s-realworld" data-label="7b. Real-world use">
+  <p class="part">Part 7 of 8 &middot; Real-world use</p>
+  <h2>Where queues are used</h2>
+  <div class="grid">
+    <div class="card"><h3>Operating systems</h3><p class="small">Schedulers keep ready-to-run processes in queues (round-robin scheduling).</p></div>
+    <div class="card"><h3>Printer spooling</h3><p class="small">Print jobs wait in a queue and print in the order they were sent.</p></div>
+    <div class="card"><h3>Network packets</h3><p class="small">Routers and network cards buffer packets in queues until they can be sent.</p></div>
+    <div class="card"><h3>Keyboard buffer</h3><p class="small">Key presses are stored in order so none are lost while the program is busy.</p></div>
+    <div class="card"><h3>Streaming buffers</h3><p class="small">Audio and video players often use ring buffers: new data overwrites space already played.</p></div>
+    <div class="card"><h3>Breadth-first search</h3><p class="small">BFS uses a queue to visit graph nodes level by level.</p></div>
+    <div class="card"><h3>Message queues</h3><p class="small">Systems such as RabbitMQ and Kafka pass messages from producers to consumers in order (conceptually a queue).</p></div>
+  </div>
+  <p class="small">Sources: <sup class="cite">[1]</sup> <sup class="cite">[2]</sup></p>
+</section>
+
+<!-- ============ 8a. QUIZ ============ -->
+<section class="slide" id="s-quiz" data-label="8a. Self-check quiz">
+  <p class="part">Part 8 of 8 &middot; Self-check quiz</p>
+  <h2>Test yourself</h2>
+  <div id="quiz"></div>
+  <div class="card score" id="quiz-score" aria-live="polite">Answer all 5 questions to see your score.</div>
+  <div class="btn-row"><button type="button" id="quiz-retry" class="btn ghost">Retry</button></div>
+</section>
+
+<!-- ============ 8b. SOURCES ============ -->
+<section class="slide" id="s-sources" data-label="8b. Sources">
+  <p class="part">Part 8 of 8 &middot; Sources</p>
+  <h2>Sources</h2>
+  <ol class="sources">
+    <li id="src1">[1] Miller, B. and Ranum, D. <i>Problem Solving with Algorithms and Data Structures Using Python</i>. Runestone Academy (free online). Chapter on queues. <span class="tag">course textbook</span></li>
+    <li id="src2">[2] Goodrich, M., Tamassia, R. and Goldwasser, M. <i>Data Structures and Algorithms in Python</i>. Wiley. Chapter on stacks, queues and deques. <span class="tag">course textbook</span></li>
+    <li id="src3">[3] Python documentation: <code>collections.deque</code>. <a href="https://docs.python.org/3/library/collections.html#collections.deque" target="_blank" rel="noopener">docs.python.org/3/library/collections.html#collections.deque</a></li>
+    <li id="src4">[4] Python Wiki: TimeComplexity. <a href="https://wiki.python.org/moin/TimeComplexity" target="_blank" rel="noopener">wiki.python.org/moin/TimeComplexity</a></li>
+    <li id="src5">[5] VisuAlgo (visualgo.net): studied for ideas only. All animations on this page are my own.</li>
+  </ol>
+</section>
+
+<!-- ============ CLOSING ============ -->
+<section class="slide title-slide" id="s-end" data-label="Closing">
+  <h2>Summary</h2>
+  <ul class="summary">
+    <li>A queue is <b>FIFO</b>: add at the back, remove from the front.</li>
+    <li><code>list.pop(0)</code> shifts every item (<b>O(n)</b>); <code>deque.popleft()</code> and a circular buffer are <b>O(1)</b>.</li>
+    <li>A circular queue reuses freed slots with <code>(index + 1) % capacity</code> and a size counter.</li>
+  </ul>
+  <p class="lead">Thank you! Questions?</p>
+  <p class="small">Elkhan Hamidov &middot; Data Structures and Algorithms</p>
+  <button type="button" class="btn ghost" data-goto="s-title">&larr; Back to start</button>
+</section>
+</main>
+
+<nav class="nav" aria-label="Slide navigation">
+  <button type="button" id="btn-prev" class="btn">&larr; Previous</button>
+  <button type="button" id="btn-toc" class="btn ghost" aria-label="Go to agenda">&#9776; Agenda</button>
+  <div class="dots" id="dots"></div>
+  <span id="counter" class="counter" aria-live="polite">1 / 1</span>
+  <button type="button" id="btn-next" class="btn primary">Next &rarr;</button>
+</nav>
+</div>
+
+<!-- PyScript glue: loads queues.py and exposes two functions to script.js -->
+<script type="py" config='{"files": {"./queues.py": "./queues.py"}}'>
+import io
+import contextlib
+import js
+from pyodide.ffi import create_proxy
+import queues
+
+
+def run_demo():
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        queues.demo()
+    return buf.getvalue()
+
+
+def run_speed_test(n):
+    return queues.speed_test(int(n))
+
+
+js.window.pyRunDemo = create_proxy(run_demo)
+js.window.pyRunSpeedTest = create_proxy(run_speed_test)
+</script>
+
+</body>
+</html>
