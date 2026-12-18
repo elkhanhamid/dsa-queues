@@ -16,7 +16,7 @@ Three FIFO (first in, first out) queues with the same interface:
 
 from collections import deque
 import json
-import time
+import time  #ai
 
 
 class ListQueue:
@@ -26,14 +26,11 @@ class ListQueue:
         self._items = []
 
     def enqueue(self, item):
-        # append() adds at the end of the list: amortised O(1)
         self._items.append(item)
 
     def dequeue(self):
         if not self._items:
             raise IndexError("queue is empty")
-        # pop(0) removes the FIRST item, then Python must shift ALL the
-        # remaining items one place to the left. That is O(n).
         return self._items.pop(0)
 
     def peek(self):
@@ -55,12 +52,11 @@ class DequeQueue:
         self._items = deque()
 
     def enqueue(self, item):
-        self._items.append(item)       # O(1) at the right end
+        self._items.append(item)       
 
     def dequeue(self):
         if not self._items:
             raise IndexError("queue is empty")
-        # popleft() works on the left end without shifting anything: O(1)
         return self._items.popleft()
 
     def peek(self):
@@ -84,13 +80,13 @@ class CircularQueue:
 
     We keep a size counter. When head == tail the queue could be empty OR
     full, and the counter tells us which: size == 0 -> empty,
-    size == capacity -> full. This uses every slot of the array.
+    size == capacity -> full. This uses every slot of the array. #ai
     """
 
     def __init__(self, capacity):
         if capacity < 1:
             raise ValueError("capacity must be at least 1")
-        self._data = [None] * capacity   # the fixed-size array
+        self._data = [None] * capacity  
         self._capacity = capacity
         self._head = 0
         self._tail = 0
@@ -99,16 +95,16 @@ class CircularQueue:
     def enqueue(self, item):
         if self._size == self._capacity:
             raise OverflowError(f"queue is full (capacity {self._capacity})")
-        self._data[self._tail] = item                    # write at the tail
-        self._tail = (self._tail + 1) % self._capacity   # move tail, wrap to 0
+        self._data[self._tail] = item                    
+        self._tail = (self._tail + 1) % self._capacity   
         self._size += 1
 
     def dequeue(self):
         if self._size == 0:
             raise IndexError("queue is empty")
-        item = self._data[self._head]                    # read at the head
-        self._data[self._head] = None                    # free the slot
-        self._head = (self._head + 1) % self._capacity   # move head, wrap to 0
+        item = self._data[self._head]                   
+        self._data[self._head] = None                    
+        self._head = (self._head + 1) % self._capacity   
         self._size -= 1
         return item
 
@@ -133,7 +129,7 @@ class CircularQueue:
 
 def demo():
     """Small demonstration with sample input and output."""
-    # 1) Same behaviour, different speed: both give the oldest item first.
+   
     list_q, deque_q = ListQueue(), DequeQueue()
     for ticket in (1, 2, 3):
         list_q.enqueue(ticket)
@@ -141,19 +137,16 @@ def demo():
     print("ListQueue dequeue:", list_q.dequeue(),
           "| DequeQueue dequeue:", deque_q.dequeue())
 
-    # 2) Circular queue with capacity 5: fill it up.
+    
     q = CircularQueue(5)
     for name in ["A", "B", "C", "D", "E"]:
         q.enqueue(name)
     print("Full queue:", q)
-
-    # 3) Overflow: no free slot left.
     try:
         q.enqueue("F")
     except OverflowError as err:
         print("Overflow:", err)
 
-    # 4) Free two slots at the front, then add two more: tail wraps to 0.
     print("Dequeue:", q.dequeue())
     print("Dequeue:", q.dequeue())
     q.enqueue("F")
@@ -161,13 +154,12 @@ def demo():
     print("After F, G:", q)
     print("Front:", q.peek())
 
-    # 5) Empty the queue: items leave in arrival order (FIFO).
     order = []
     while not q.is_empty():
         order.append(q.dequeue())
     print("Drained in order:", order)
 
-    # 6) Underflow: nothing left to remove.
+    
     try:
         q.dequeue()
     except IndexError as err:
@@ -192,8 +184,8 @@ def speed_test(n=20000):
         deque_q.dequeue()
     deque_time = time.perf_counter() - start
 
-    return json.dumps({"n": n, "list": list_time, "deque": deque_time})
+    return json.dumps({"n": n, "list": list_time, "deque": deque_time}) #ai
 
 
 if __name__ == "__main__":
-    demo()
+    demo() #ai
